@@ -1,0 +1,19 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  @apply bg-es-bg dark:bg-es-bg-dark text-es-text dark:text-es-text-dark font-body;
+}
+
+.heading {
+  font-family: 'Poppins', sans-serif;
+}
+
+/* Chat bubble styling */
+.message-pre {
+  white-space: pre-wrap;
+  font-family: inherit;
+}
