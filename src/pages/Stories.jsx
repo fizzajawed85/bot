@@ -1,51 +1,64 @@
-import React, { useEffect, useState } from "react";
-import { ref, get, set } from "firebase/database";
-import { db } from "../firebase/config";
+import React, { useState, useEffect } from "react";
+import { useParams } from "react-router-dom";
 import MagicCard from "../components/MagicCard";
-import { useAuth } from "../contexts/AuthContext";
+import { ref, get } from "firebase/database";
+import { db } from "../firebase/config";
 
 export default function Stories() {
-  const { user } = useAuth();
-  const [stories, setStories] = useState([]);
-  const [search, setSearch] = useState("");
+  const { storyTitle } = useParams();
+  const [fetchedStories, setFetchedStories] = useState([]);
+  const [loading, setLoading] = useState(true);
 
+  // Load stored stories from localStorage on mount
   useEffect(() => {
-    const fetchStories = async () => {
-      const snap = await get(ref(db, 'stories'));
-      if(snap.exists()){
-        setStories(Object.values(snap.val()));
-      }
-    }
-    fetchStories();
+    const stored = localStorage.getItem("fetchedStories");
+    if (stored) setFetchedStories(JSON.parse(stored));
   }, []);
 
-  const filtered = stories.filter(story => story.title.toLowerCase().includes(search.toLowerCase()));
+  // Fetch new story if storyTitle exists
+  useEffect(() => {
+    if (!storyTitle) return;
 
-  const handleReadStory = async (story) => {
-    if(!user) return;
-    // save to user's favourites stories
-    await set(ref(db, `users/${user.uid}/favourites/stories/${story.key}`), story);
-    alert(`Story "${story.title}" saved to your collection!`);
-  }
+    const fetchStory = async () => {
+      setLoading(true);
+      try {
+        const snapshot = await get(ref(db, "stories"));
+        if (snapshot.exists()) {
+          const allStories = Object.values(snapshot.val());
+          const matchedStory = allStories.find(
+            s => s.title.toLowerCase().trim() === storyTitle.toLowerCase().trim()
+          );
+
+          if (matchedStory) {
+            // Check if already exists
+            const exists = fetchedStories.find(s => s.title === matchedStory.title);
+            if (!exists) {
+              const newStories = [...fetchedStories, matchedStory];
+              setFetchedStories(newStories);
+              localStorage.setItem("fetchedStories", JSON.stringify(newStories));
+            }
+          }
+        }
+      } catch (err) {
+        console.error("Error fetching story:", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchStory();
+  }, [storyTitle, fetchedStories]);
+
+  if (loading && fetchedStories.length === 0)
+    return <p className="p-4 text-center">Loading story...</p>;
+  if (fetchedStories.length === 0)
+    return <p className="p-4 text-center">No story fetched yet!</p>;
 
   return (
-    <div className="p-6 flex flex-col gap-6">
-      <h1 className="text-3xl font-bold text-rainbow-red">Magic Stories</h1>
-      <input 
-        type="text" 
-        placeholder="Search Stories..." 
-        value={search} 
-        onChange={e=>setSearch(e.target.value)} 
-        className="p-2 rounded-lg border border-es-muted-dark dark:bg-es-bg-dark"
-      />
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-        {filtered.map(story => (
-          <div key={story.key} onClick={()=>handleReadStory(story)}>
-            <MagicCard card={story} />
-          </div>
-        ))}
-      </div>
+    <div className="p-4 flex flex-col gap-4">
+      {fetchedStories.map(story => (
+        <MagicCard key={story.title} card={story} type="stories" />
+      ))}
     </div>
   );
 }

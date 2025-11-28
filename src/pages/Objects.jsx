@@ -1,39 +1,61 @@
-import React, { useEffect, useState } from 'react';
-import { ref, get, set } from 'firebase/database';
-import { db } from '../firebase/config';
-import MagicCard from '../components/MagicCard';
-import { useAuth } from '../contexts/AuthContext';
+import React, { useEffect, useState } from "react";
+import { useParams } from "react-router-dom";
+import { ref, onValue } from "firebase/database";
+import { db } from "../firebase/config";
+import MagicCard from "../components/MagicCard";
 
-export default function Stories() {
-  const { user } = useAuth();
-  const [stories, setStories] = useState([]);
+export default function Objects() {
+  const { objectName } = useParams(); // get object name from URL / chatbot
+  const [fetchedObjects, setFetchedObjects] = useState(() => {
+    const saved = localStorage.getItem("fetchedObjects");
+    return saved ? JSON.parse(saved) : [];
+  });
 
   useEffect(() => {
-    const fetchStories = async () => {
-      const snap = await get(ref(db, 'stories'));
-      if(snap.exists()){
-        setStories(Object.values(snap.val()));
-      }
-    };
-    fetchStories();
-  }, []);
+    if (!objectName) return;
 
-  const markRead = async (story) => {
-    if(!user) return;
-    await set(ref(db, `users/${user.uid}/favourites/stories/${story.key}`), story);
+    const objRef = ref(db, `objects/${objectName.toLowerCase()}`);
+    onValue(objRef, snapshot => {
+      if (snapshot.exists()) {
+        const newObj = snapshot.val();
+
+        setFetchedObjects(prev => {
+          const exists = prev.find(obj => obj.name === newObj.name);
+          if (exists) return prev;
+
+          const updated = [...prev, newObj];
+          localStorage.setItem("fetchedObjects", JSON.stringify(updated));
+          return updated;
+        });
+      }
+    });
+  }, [objectName]);
+
+  // Callback to remove object from UI when unfavourited
+  const handleUnfavourite = (removedCardName) => {
+    setFetchedObjects(prev => {
+      const updated = prev.filter(obj => obj.name !== removedCardName);
+      localStorage.setItem("fetchedObjects", JSON.stringify(updated));
+      return updated;
+    });
   };
 
+  if (fetchedObjects.length === 0) {
+    return <p className="p-4 text-center">No objects fetched yet!</p>;
+  }
+
   return (
-    <div className="p-6 flex flex-col gap-6">
-      <h1 className="text-3xl font-bold heading text-rainbow-purple">Stories</h1>
-      <div className="grid md:grid-cols-2 sm:grid-cols-1 gap-4">
-        {stories.map((story,i)=>(
-          <div key={i} className="flex flex-col gap-2">
-            <MagicCard card={story} />
-            <button onClick={()=>markRead(story)} className="bg-rainbow-blue text-white px-3 py-1 rounded-lg flex items-center gap-1">Mark as Read</button>
-          </div>
-        ))}
-      </div>
+    <div className="p-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      {fetchedObjects.map(obj => (
+        <MagicCard
+          key={obj.name}
+          card={obj}
+          type="objects"
+          handleFavouriteChange={(removedCardName) => {
+            if (removedCardName) handleUnfavourite(removedCardName);
+          }}
+        />
+      ))}
     </div>
   );
 }

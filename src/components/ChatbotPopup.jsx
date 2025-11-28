@@ -1,6 +1,7 @@
+// src/components/ChatbotPopup.jsx
 import React, { useState, useEffect } from "react";
 import { useAuth } from "../contexts/AuthContext";
-import { ref, onValue, set } from "firebase/database";
+import { ref, onValue } from "firebase/database";
 import { db } from "../firebase/config";
 import { MessageCircle, X, Star, Check, BookOpen, Trash2, Send } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -17,10 +18,8 @@ export default function ChatbotPopup() {
 
   const togglePopup = () => {
     setOpen(!open);
-    if(!open) {
-      setMessages([
-        { from: "bot", text: "👋 Hi! I'm Kido, your Magic Learning Bot. Ask me about objects or stories!" }
-      ]);
+    if(!open){
+      setMessages([{ from: "bot", text: "👋 Hi! I'm  Magi, a Kido! your Magic Learning Bot. Ask me about objects or stories!" }]);
     }
   };
 
@@ -51,7 +50,7 @@ export default function ChatbotPopup() {
     let foundSuggestion = null;
     const lowerQuery = query.toLowerCase().trim();
 
-    // Optional small talk + list query
+    // Small talk + list query
     if(lowerQuery === "salam") responseText = "Hi! How can I help you today?";
     else if(lowerQuery === "hi") responseText = "Hello! Ask me about objects or stories.";
     else if(lowerQuery === "thank you" || lowerQuery === "thanks") responseText = "You're welcome! Do you want to see the next object or story?";
@@ -72,6 +71,7 @@ export default function ChatbotPopup() {
         );
         foundSuggestion = { type: "object", data: objFound };
       }
+
       // Story match
       const storyFound = stories.find(s => s.title.toLowerCase() === lowerQuery);
       if(storyFound){
@@ -85,7 +85,7 @@ export default function ChatbotPopup() {
     }
 
     setSuggestion(foundSuggestion);
-    setMessages(prev => [...prev, { from:"bot", text: responseText }]);
+    setMessages(prev => [...prev, { from: "bot", text: responseText }]);
     setQuery("");
   };
 
@@ -93,12 +93,9 @@ export default function ChatbotPopup() {
     if(!suggestion) return;
 
     if(suggestion.type === "object"){
-      if(user){
-        set(ref(db, `users/${user.uid}/favourites/objects/${suggestion.data.name}`), suggestion.data);
-      }
-      navigate(`/objects/${encodeURIComponent(suggestion.data.name)}`);
+      navigate(`/objects/${encodeURIComponent(suggestion.data.name.toLowerCase())}`);
     } else if(suggestion.type === "story"){
-      navigate(`/stories/${encodeURIComponent(suggestion.data.title)}`);
+      navigate(`/stories/${encodeURIComponent(suggestion.data.title.toLowerCase())}`);
     }
 
     setMessages(prev => [...prev, { from:"bot", text: <span><Check size={16} className="inline"/> Redirecting...</span> }]);
@@ -107,7 +104,6 @@ export default function ChatbotPopup() {
 
   return (
     <>
-      {/* Chatbot Button */}
       <button 
         className="fixed bottom-6 right-6 bg-gradient-to-r from-pink-400 via-purple-500 to-indigo-500 p-4 rounded-full shadow-lg text-white hover:scale-110 transition"
         onClick={togglePopup}
@@ -115,15 +111,14 @@ export default function ChatbotPopup() {
         <MessageCircle size={28} />
       </button>
 
-      {/* Chatbot Popup */}
       {open && (
         <div className="fixed bottom-20 right-6 w-80 md:w-96 bg-white dark:bg-gray-900 shadow-2xl rounded-xl flex flex-col overflow-hidden">
           
           {/* Header */}
           <div className="flex items-center justify-between p-3 bg-gradient-to-r from-cyan-300 via-pink-400 to-gray-400 dark:from-gray-900 dark:to-gray-700 text-gray-900 dark:text-gray-300">
             <div className="flex items-center gap-2">
-              <img src="/img/bot.png" alt="Kido Logo" className="w-12 h-10 rounded-full"/>
-              <span className="font-extrabold text-2xl">Kido</span>
+              <img src="/img/bot.png" alt="Kido Logo" className="w-14 h-12 rounded-full"/>
+              <span className="font-extrabold text-2xl">Magi</span>
             </div>
             <div className="flex items-center gap-2">
               <button onClick={clearChat} className="hover:bg-white/30 p-1 rounded-full"><Trash2 size={16} /></button>
@@ -131,7 +126,7 @@ export default function ChatbotPopup() {
             </div>
           </div>
 
-          {/* Messages Area */}
+          {/* Messages */}
           <div className="flex-1 p-3 overflow-auto flex flex-col gap-2 max-h-96 bg-gray-50 dark:bg-gray-800">
             {messages.map((m,i)=>(
               <div key={i} className={`p-2 rounded-lg max-w-[80%] ${m.from==="kid"?"self-end bg-yellow-300 dark:bg-yellow-500":"self-start bg-white dark:bg-gray-700"}`}>
@@ -149,7 +144,7 @@ export default function ChatbotPopup() {
             </div>
           }
 
-          {/* Input / Send Bar */}
+          {/* Input */}
           <div className="flex items-center gap-2 p-3 border-t border-gray-200 dark:border-gray-700">
             <input 
               type="text" 

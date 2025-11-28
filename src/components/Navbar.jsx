@@ -63,7 +63,7 @@ export default function Navbar({ user }) {
       {/* Left: Logo + Description */}
       <div className="flex items-center gap-3">
         <div className="w-12 h-12 flex items-center justify-center">
-          <img src="/img/logo.png" alt="Logo" className="w-10 h-10" />
+          <img src="/img/logo.png" alt="Logo" className="w-16 h-15" />
         </div>
         <span className="text-sm md:text-base text-gray-900 dark:text-gray-300">
           Explore magical learning adventures!

@@ -20,9 +20,10 @@ export default function Sidebar() {
       "
     >
       {/* Heading */}
-      <h2 className="text-4xl pt-4 font-extrabold text-blue-900 dark:text-gray-100">
-        MagicKido
+      <h2 className="text-3xl pt-4 font-extrabold text-blue-900 dark:text-gray-100">
+       MagicSprout
       </h2>
+      <hr/>
 
       {/* Links */}
       <ul className="flex flex-col gap-3 pt-2">

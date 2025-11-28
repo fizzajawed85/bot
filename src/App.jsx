@@ -15,14 +15,12 @@ import ForgotPassword from "./pages/ForgotPassword";
 // ✅ PrivateRoute: strict protected route
 function PrivateRoute({ children }) {
   const { user } = useAuth();
-  // user logged in → show children, else redirect to login
   return user ? children : <Navigate to="/login" />;
 }
 
 // PublicRoute: login/signup pages
 function PublicRoute({ children }) {
   const { user } = useAuth();
-  // if user logged in → redirect to dashboard
   return user ? <Navigate to="/" /> : children;
 }
 
@@ -35,8 +33,16 @@ function AppLayout() {
         <main className="flex-1 overflow-auto">
           <Routes>
             <Route path="/" element={<Dashboard />} />
+
+            {/* Objects */}
             <Route path="/objects" element={<Objects />} />
+            <Route path="/objects/:objectName" element={<Objects />} />
+
+            {/* Stories */}
             <Route path="/stories" element={<Stories />} />
+            <Route path="/stories/:storyTitle" element={<Stories />} />
+
+            {/* Favourites */}
             <Route path="/favourites" element={<Favourites />} />
           </Routes>
         </main>
