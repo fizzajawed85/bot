@@ -248,12 +248,8 @@ export const objectsData = [
 
 // Function to push all objects to Firebase
 export const addObjectsToFirebase = async () => {
-  try {
-    for (let obj of objectsData) {
-      await set(ref(db, `objects/${obj.key}`), obj.data);
-    }
-    console.log("✅ 20 objects added successfully!");
-  } catch (error) {
-    console.error("❌ Error adding objects:", error);
+  for (const obj of objectsData) {
+    await set(ref(db, `objects/${obj.key}`), obj.data);
   }
+  console.log("✅ 20 objects added successfully!");
 };

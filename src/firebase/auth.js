@@ -1,4 +1,4 @@
-import { auth, googleProvider } from "./config";
+import { auth, provider as googleProvider } from "./config";
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signInWithPopup, signOut } from "firebase/auth";
 
 // Email/Password SignUp

@@ -1,5 +1,5 @@
 // src/components/ChatbotPopup.jsx
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { useAuth } from "../contexts/AuthContext";
 import { ref, onValue } from "firebase/database";
 import { db } from "../firebase/config";
@@ -7,7 +7,7 @@ import { MessageCircle, X, Star, Check, BookOpen, Trash2, Send } from "lucide-re
 import { useNavigate } from "react-router-dom";
 
 export default function ChatbotPopup() {
-  const { user } = useAuth();
+  useAuth();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -15,11 +15,61 @@ export default function ChatbotPopup() {
   const [suggestion, setSuggestion] = useState(null);
   const [objects, setObjects] = useState([]);
   const [stories, setStories] = useState([]);
+  const [quickMode, setQuickMode] = useState(null); // 'objects' | 'stories' | null
+
+  const normalizeText = (text) =>
+    String(text || "")
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}\s]/gu, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+
+  const pickSomeStable = (arr, n = 6) => {
+    const list = Array.isArray(arr) ? arr.filter(Boolean) : [];
+    return list.slice(0, n);
+  };
+
+  const seededShuffle = (arr, seedStr) => {
+    const list = Array.isArray(arr) ? arr.filter(Boolean) : [];
+    const copy = [...list];
+
+    // simple deterministic hash
+    let h = 2166136261;
+    for (let i = 0; i < seedStr.length; i++) {
+      h ^= seedStr.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+
+    // mulberry32 PRNG
+    const rand = () => {
+      let t = (h += 0x6d2b79f5);
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  };
 
   const togglePopup = () => {
     setOpen(!open);
     if(!open){
-      setMessages([{ from: "bot", text: "👋 Hi! I'm  Magi, a Kido! your Magic Learning Bot. Ask me about objects or stories!" }]);
+      setQuickMode(null);
+      setMessages([
+        {
+          from: "bot",
+          text: (
+            <span>
+              👋 Hi! I&apos;m Magi. Tap a button below or click a suggestion. You can also type:{" "}
+              <b>list objects</b> / <b>list stories</b>.
+            </span>
+          ),
+        },
+      ]);
     }
   };
 
@@ -41,29 +91,71 @@ export default function ChatbotPopup() {
     });
   }, []);
 
-  const handleSend = () => {
-    if(!query) return;
-    const newMessage = { from: "kid", text: query };
+  const objectChips = useMemo(() => {
+    const seed = `objects:${objects.length}:${objects[0]?.name || ""}`;
+    return seededShuffle(objects, seed);
+  }, [objects]);
+
+  const storyChips = useMemo(() => {
+    const seed = `stories:${stories.length}:${stories[0]?.title || ""}`;
+    return seededShuffle(stories, seed);
+  }, [stories]);
+
+  const handleSend = (rawText) => {
+    const textToSend = String(rawText ?? query ?? "").trim();
+    if(!textToSend) return;
+    const newMessage = { from: "kid", text: textToSend };
     setMessages(prev => [...prev, newMessage]);
 
     let responseText = "I don't have info about that. Try another object or story.";
     let foundSuggestion = null;
-    const lowerQuery = query.toLowerCase().trim();
+    const lowerQuery = normalizeText(textToSend);
 
     // Small talk + list query
-    if(lowerQuery === "salam") responseText = "Hi! How can I help you today?";
-    else if(lowerQuery === "hi") responseText = "Hello! Ask me about objects or stories.";
-    else if(lowerQuery === "thank you" || lowerQuery === "thanks") responseText = "You're welcome! Do you want to see the next object or story?";
-    else if(lowerQuery === "which objects do you have?" || lowerQuery === "list objects") {
+    if (lowerQuery === "help" || lowerQuery === "commands") {
+      responseText =
+        "Try: 'list objects', 'list stories', or type an object/story name (e.g. 'ball', 'the traveling ball').";
+    }
+    else if(lowerQuery === "salam" || lowerQuery === "assalam o alaikum" || lowerQuery === "assalamualaikum") {
+      responseText = "Walaikum salam! How can I help you today?";
+    }
+    else if(lowerQuery === "hi" || lowerQuery === "hello" || lowerQuery === "hey") {
+      responseText = "Hello! Ask me about objects or stories.";
+    }
+    else if(lowerQuery === "thank you" || lowerQuery === "thanks" || lowerQuery === "shukriya") {
+      responseText = "You're welcome! Do you want to see the next object or story?";
+    }
+    else if(
+      lowerQuery === "which objects do you have" ||
+      lowerQuery === "list objects" ||
+      lowerQuery === "objects"
+    ) {
+      setQuickMode("objects");
       responseText = "Here are the objects I have: " + objects.map(o => o.name).join(", ");
     }
-    else if(lowerQuery === "which stories do you have?" || lowerQuery === "list stories") {
+    else if(
+      lowerQuery === "which stories do you have" ||
+      lowerQuery === "list stories" ||
+      lowerQuery === "stories"
+    ) {
+      setQuickMode("stories");
       responseText = "Here are the stories I have: " + stories.map(s => s.title).join(", ");
     }
     else {
+      if (objects.length === 0 && stories.length === 0) {
+        responseText = "I'm still loading data. Please check internet/Firebase rules, then try again.";
+        setSuggestion(null);
+        setMessages(prev => [...prev, { from: "bot", text: responseText }]);
+        setQuery("");
+        return;
+      }
+
       // Object match
-      const objFound = objects.find(o => o.name.toLowerCase() === lowerQuery);
+      const objFound =
+        objects.find(o => normalizeText(o.name) === lowerQuery) ||
+        objects.find(o => lowerQuery.includes(normalizeText(o.name)));
       if(objFound){
+        setQuickMode("objects");
         responseText = (
           <span>
             <BookOpen size={16} className="inline"/> Found object "{objFound.name}"! Click Yes to see its Magic Card.
@@ -73,8 +165,11 @@ export default function ChatbotPopup() {
       }
 
       // Story match
-      const storyFound = stories.find(s => s.title.toLowerCase() === lowerQuery);
+      const storyFound =
+        stories.find(s => normalizeText(s.title) === lowerQuery) ||
+        stories.find(s => lowerQuery.includes(normalizeText(s.title)));
       if(storyFound){
+        setQuickMode("stories");
         responseText = (
           <span>
             <BookOpen size={16} className="inline"/> Found story "{storyFound.title}"! Click Yes to read it.
@@ -112,7 +207,7 @@ export default function ChatbotPopup() {
       </button>
 
       {open && (
-        <div className="fixed bottom-20 right-6 w-80 md:w-96 bg-white dark:bg-gray-900 shadow-2xl rounded-xl flex flex-col overflow-hidden">
+        <div className="fixed bottom-20 left-4 right-4 md:left-auto md:right-6 md:w-96 bg-white dark:bg-gray-900 shadow-2xl rounded-xl flex flex-col overflow-hidden max-h-[70vh]">
           
           {/* Header */}
           <div className="flex items-center justify-between p-3 bg-gradient-to-r from-cyan-300 via-pink-400 to-gray-400 dark:from-gray-900 dark:to-gray-700 text-gray-900 dark:text-gray-300">
@@ -127,12 +222,56 @@ export default function ChatbotPopup() {
           </div>
 
           {/* Messages */}
-          <div className="flex-1 p-3 overflow-auto flex flex-col gap-2 max-h-96 bg-gray-50 dark:bg-gray-800">
+          <div className="flex-1 p-3 overflow-auto fancy-scrollbar flex flex-col gap-2 bg-gray-50 dark:bg-gray-800">
             {messages.map((m,i)=>(
               <div key={i} className={`p-2 rounded-lg max-w-[80%] ${m.from==="kid"?"self-end bg-yellow-300 dark:bg-yellow-500":"self-start bg-white dark:bg-gray-700"}`}>
                 {m.text}
               </div>
             ))}
+          </div>
+
+          {/* Quick actions + suggestions */}
+          <div className="p-2 border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900">
+            <div className="flex gap-2">
+              <button
+                onClick={() => handleSend("list objects")}
+                className="flex-1 text-sm px-3 py-2 rounded-lg bg-indigo-500 text-white hover:bg-indigo-600 transition"
+              >
+                Show Objects
+              </button>
+              <button
+                onClick={() => handleSend("list stories")}
+                className="flex-1 text-sm px-3 py-2 rounded-lg bg-purple-500 text-white hover:bg-purple-600 transition"
+              >
+                Show Stories
+              </button>
+            </div>
+
+            <div className="mt-2 flex flex-wrap gap-2 max-h-24 overflow-auto fancy-scrollbar">
+              {quickMode !== "stories" &&
+                pickSomeStable(objectChips, 6).map((o) => (
+                  <button
+                    key={o?.name}
+                    onClick={() => handleSend(o?.name)}
+                    className="text-xs px-2 py-1 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-700 transition"
+                    title="Click to ask"
+                  >
+                    {o?.name}
+                  </button>
+                ))}
+
+              {quickMode !== "objects" &&
+                pickSomeStable(storyChips, 6).map((s) => (
+                  <button
+                    key={s?.title}
+                    onClick={() => handleSend(s?.title)}
+                    className="text-xs px-2 py-1 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-700 transition"
+                    title="Click to ask"
+                  >
+                    {s?.title}
+                  </button>
+                ))}
+            </div>
           </div>
 
           {/* Suggestion Yes Button */}
@@ -155,7 +294,7 @@ export default function ChatbotPopup() {
               onKeyDown={e=>e.key==='Enter' && handleSend()}
             />
             <button 
-              onClick={handleSend} 
+              onClick={() => handleSend()} 
               className="bg-sky-400 text-white p-3 rounded-full flex items-center justify-center shadow-lg"
               title="Send"
             >

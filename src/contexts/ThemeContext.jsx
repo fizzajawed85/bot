@@ -4,29 +4,17 @@ const ThemeContext = createContext();
 export const useTheme = () => useContext(ThemeContext);
 
 export const ThemeProvider = ({ children }) => {
-  const [darkMode, setDarkMode] = useState(false);
+  const [darkMode, setDarkMode] = useState(() => localStorage.theme === "dark");
 
   useEffect(() => {
-    // Initial theme from localStorage
-    if(localStorage.theme === "dark"){
-      document.documentElement.classList.add("dark");
-      setDarkMode(true);
-    } else {
-      document.documentElement.classList.remove("dark");
-      setDarkMode(false);
-    }
-  }, []);
+    if (darkMode) document.documentElement.classList.add("dark");
+    else document.documentElement.classList.remove("dark");
+
+    localStorage.theme = darkMode ? "dark" : "light";
+  }, [darkMode]);
 
   const toggleTheme = () => {
-    if(darkMode){
-      document.documentElement.classList.remove("dark");
-      localStorage.theme = "light";
-      setDarkMode(false);
-    } else {
-      document.documentElement.classList.add("dark");
-      localStorage.theme = "dark";
-      setDarkMode(true);
-    }
+    setDarkMode((v) => !v);
   };
 
   return (

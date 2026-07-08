@@ -49,6 +49,24 @@ export default function Dashboard() {
       <h1 className="text-3xl font-bold heading text-rainbow-purple">Dashboard</h1>
 
       <div className="grid md:grid-cols-2 gap-6">
+        <div className="bg-es-card dark:bg-es-card-dark p-4 rounded-lg shadow-es-md flex items-center justify-between">
+          <div className="flex flex-col">
+            <span className="text-sm text-es-muted dark:text-es-muted-dark">Objects learned</span>
+            <span className="text-3xl font-bold text-rainbow-yellow">{objectsLearned}</span>
+          </div>
+          <UserCheck className="text-rainbow-yellow" />
+        </div>
+
+        <div className="bg-es-card dark:bg-es-card-dark p-4 rounded-lg shadow-es-md flex items-center justify-between">
+          <div className="flex flex-col">
+            <span className="text-sm text-es-muted dark:text-es-muted-dark">Stories read</span>
+            <span className="text-3xl font-bold text-rainbow-green">{storiesRead}</span>
+          </div>
+          <BookOpen className="text-rainbow-green" />
+        </div>
+      </div>
+
+      <div className="grid md:grid-cols-2 gap-6">
         {/* Progress Bars */}
         <div className="bg-es-card dark:bg-es-card-dark p-4 rounded-lg shadow-es-md flex flex-col gap-4">
           <h2 className="text-xl font-bold text-rainbow-blue">Progress</h2>

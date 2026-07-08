@@ -158,12 +158,8 @@ export const storiesData = [
 
 // Function to push all stories to Firebase
 export const addStoriesToFirebase = async () => {
-  try {
-    for (let story of storiesData) {
-      await set(ref(db, `stories/${story.key}`), story.data);
-    }
-    console.log("✅ 10 stories added successfully!");
-  } catch (error) {
-    console.error("❌ Error adding stories:", error);
+  for (const story of storiesData) {
+    await set(ref(db, `stories/${story.key}`), story.data);
   }
+  console.log("✅ 10 stories added successfully!");
 };

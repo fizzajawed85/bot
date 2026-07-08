@@ -12,6 +12,126 @@ body {
   font-family: 'Poppins', sans-serif;
 }
 
+/* Fancy scrollbars (opt-in via class) */
+.fancy-scrollbar {
+  scrollbar-width: thin; /* Firefox */
+  scrollbar-color: rgba(99, 102, 241, 0.55) transparent; /* thumb, track */
+}
+
+.page-fancy-scrollbar {
+  scrollbar-width: thin; /* Firefox */
+  scrollbar-color: rgba(99, 102, 241, 0.55) transparent;
+}
+
+.fancy-scrollbar::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+.page-fancy-scrollbar::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+.fancy-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.page-fancy-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Remove up/down (and left/right) arrow buttons */
+.fancy-scrollbar::-webkit-scrollbar-button {
+  width: 0;
+  height: 0;
+  display: none !important;
+}
+
+.page-fancy-scrollbar::-webkit-scrollbar-button {
+  width: 0;
+  height: 0;
+  display: none !important;
+}
+
+/* Extra coverage for Chrome/Edge arrow variants */
+.fancy-scrollbar::-webkit-scrollbar-button:single-button {
+  background: transparent;
+  display: none !important;
+  border-style: none;
+  height: 0;
+  width: 0;
+}
+.page-fancy-scrollbar::-webkit-scrollbar-button:single-button {
+  background: transparent;
+  display: none !important;
+  border-style: none;
+  height: 0;
+  width: 0;
+}
+.fancy-scrollbar::-webkit-scrollbar-button:single-button:vertical:decrement,
+.fancy-scrollbar::-webkit-scrollbar-button:single-button:vertical:increment,
+.fancy-scrollbar::-webkit-scrollbar-button:single-button:horizontal:decrement,
+.fancy-scrollbar::-webkit-scrollbar-button:single-button:horizontal:increment {
+  height: 0;
+  width: 0;
+}
+.page-fancy-scrollbar::-webkit-scrollbar-button:single-button:vertical:decrement,
+.page-fancy-scrollbar::-webkit-scrollbar-button:single-button:vertical:increment,
+.page-fancy-scrollbar::-webkit-scrollbar-button:single-button:horizontal:decrement,
+.page-fancy-scrollbar::-webkit-scrollbar-button:single-button:horizontal:increment {
+  height: 0;
+  width: 0;
+}
+
+/* Strong global arrow removal (Chrome/Edge variants) */
+html::-webkit-scrollbar-button,
+body::-webkit-scrollbar-button,
+html::-webkit-scrollbar-button:single-button,
+body::-webkit-scrollbar-button:single-button,
+html::-webkit-scrollbar-button:start:decrement,
+html::-webkit-scrollbar-button:end:increment,
+body::-webkit-scrollbar-button:start:decrement,
+body::-webkit-scrollbar-button:end:increment,
+.fancy-scrollbar::-webkit-scrollbar-button:start:decrement,
+.fancy-scrollbar::-webkit-scrollbar-button:end:increment,
+.page-fancy-scrollbar::-webkit-scrollbar-button:start:decrement,
+.page-fancy-scrollbar::-webkit-scrollbar-button:end:increment {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+}
+
+.fancy-scrollbar::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(99, 102, 241, 0.85), rgba(168, 85, 247, 0.75));
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.7);
+}
+
+.page-fancy-scrollbar::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(99, 102, 241, 0.85), rgba(168, 85, 247, 0.75));
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.7);
+}
+
+.dark .fancy-scrollbar::-webkit-scrollbar-thumb {
+  border-color: rgba(17, 24, 39, 0.9);
+}
+
+.dark .page-fancy-scrollbar::-webkit-scrollbar-thumb {
+  border-color: rgba(17, 24, 39, 0.9);
+}
+
+.fancy-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, rgba(99, 102, 241, 1), rgba(236, 72, 153, 0.9));
+}
+
+.page-fancy-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, rgba(99, 102, 241, 1), rgba(236, 72, 153, 0.9));
+}
+
 /* Chat bubble styling */
 .message-pre {
   white-space: pre-wrap;

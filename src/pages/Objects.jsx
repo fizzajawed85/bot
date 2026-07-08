@@ -5,57 +5,75 @@ import { db } from "../firebase/config";
 import MagicCard from "../components/MagicCard";
 
 export default function Objects() {
-  const { objectName } = useParams(); // get object name from URL / chatbot
-  const [fetchedObjects, setFetchedObjects] = useState(() => {
-    const saved = localStorage.getItem("fetchedObjects");
-    return saved ? JSON.parse(saved) : [];
-  });
+  const { objectName } = useParams();
+  const [objects, setObjects] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!objectName) return;
+    const objRef = ref(db, "objects");
 
-    const objRef = ref(db, `objects/${objectName.toLowerCase()}`);
-    onValue(objRef, snapshot => {
-      if (snapshot.exists()) {
-        const newObj = snapshot.val();
-
-        setFetchedObjects(prev => {
-          const exists = prev.find(obj => obj.name === newObj.name);
-          if (exists) return prev;
-
-          const updated = [...prev, newObj];
-          localStorage.setItem("fetchedObjects", JSON.stringify(updated));
-          return updated;
-        });
+    const unsubscribe = onValue(
+      objRef,
+      (snapshot) => {
+        if (snapshot.exists()) {
+          setObjects(Object.values(snapshot.val()));
+          setError("");
+        } else {
+          setObjects([]);
+          setError("No objects in database. Run: npm run push");
+        }
+        setLoading(false);
+      },
+      (err) => {
+        console.error("Error loading objects:", err);
+        setError("Could not load objects. Check internet and Firebase rules.");
+        setLoading(false);
       }
-    });
-  }, [objectName]);
+    );
 
-  // Callback to remove object from UI when unfavourited
+    return () => unsubscribe();
+  }, []);
+
   const handleUnfavourite = (removedCardName) => {
-    setFetchedObjects(prev => {
-      const updated = prev.filter(obj => obj.name !== removedCardName);
-      localStorage.setItem("fetchedObjects", JSON.stringify(updated));
-      return updated;
-    });
+    setObjects((prev) => prev.filter((obj) => obj.name !== removedCardName));
   };
 
-  if (fetchedObjects.length === 0) {
-    return <p className="p-4 text-center">No objects fetched yet!</p>;
+  const displayedObjects = objectName
+    ? objects.filter((obj) => obj.name.toLowerCase() === objectName.toLowerCase())
+    : objects;
+
+  if (loading) {
+    return <p className="p-4 text-center">Loading objects...</p>;
+  }
+
+  if (error) {
+    return <p className="p-4 text-center text-red-500">{error}</p>;
+  }
+
+  if (displayedObjects.length === 0) {
+    return (
+      <p className="p-4 text-center">
+        {objectName ? `Object "${objectName}" not found.` : "No objects found."}
+      </p>
+    );
   }
 
   return (
-    <div className="p-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-      {fetchedObjects.map(obj => (
-        <MagicCard
-          key={obj.name}
-          card={obj}
-          type="objects"
-          handleFavouriteChange={(removedCardName) => {
-            if (removedCardName) handleUnfavourite(removedCardName);
-          }}
-        />
-      ))}
+    <div className="p-4">
+      <h1 className="text-3xl font-bold heading text-rainbow-purple mb-4">Objects</h1>
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {displayedObjects.map((obj) => (
+          <MagicCard
+            key={obj.name}
+            card={obj}
+            type="objects"
+            handleFavouriteChange={(removedCardName) => {
+              if (removedCardName) handleUnfavourite(removedCardName);
+            }}
+          />
+        ))}
+      </div>
     </div>
   );
 }
